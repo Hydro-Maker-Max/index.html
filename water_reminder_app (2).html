@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WaterReminder</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #e6f7ff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .app {
+      background: white;
+      padding: 20px;
+      border-radius: 16px;
+      width: 320px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+    h1 { text-align: center; color: #0077b6; }
+    label { display: block; margin-top: 10px; font-weight: bold; }
+    input {
+      width: 100%; padding: 8px; margin-top: 4px;
+      border-radius: 8px; border: 1px solid #ccc;
+    }
+    button {
+      width: 100%; padding: 10px; margin-top: 10px;
+      border: none; border-radius: 10px;
+      background: #00b4d8; color: white; font-size: 16px;
+      cursor: pointer;
+    }
+    button:hover { background: #0096c7; }
+    .water-buttons button {
+      background: #90e0ef; color: #023e8a;
+    }
+    .progress { margin-top: 15px; text-align: center; font-size: 16px; }
+    .reminder { margin-top: 10px; text-align: center; color: #d00000; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>WaterReminder 💧</h1>
+
+    <label>Weight (kg)</label>
+    <input type="number" id="weight" min="1" />
+
+    <label>Height (cm)</label>
+    <input type="number" id="height" min="1" />
+
+    <button id="calcBtn">Calculate Water Goal</button>
+    <button id="notifyBtn">Enable Notifications 🔔</button>
+
+    <div class="progress" id="goalText"></div>
+    <div class="progress" id="progressText"></div>
+
+    <div class="water-buttons">
+      <button data-amount="200">+ 200 ml</button>
+      <button data-amount="330">+ 330 ml</button>
+      <button data-amount="500">+ 500 ml</button>
+      <button data-amount="1000">+ 1000 ml</button>
+    </div>
+
+    <div class="reminder" id="reminder"></div>
+  </div>
+
+<script>
+  let waterGoal = 0;
+  let currentWater = 0;
+  let reminderInterval = null;
+  let notificationsEnabled = false;
+
+  const weightInput = document.getElementById('weight');
+  const heightInput = document.getElementById('height');
+  const goalText = document.getElementById('goalText');
+  const progressText = document.getElementById('progressText');
+  const reminderText = document.getElementById('reminder');
+
+  document.getElementById('calcBtn').addEventListener('click', calculateWater);
+  document.getElementById('notifyBtn').addEventListener('click', requestNotificationPermission);
+
+  document.querySelectorAll('.water-buttons button').forEach(btn => {
+    btn.addEventListener('click', () => addWater(Number(btn.dataset.amount)));
+  });
+
+  function calculateWater() {
+    const weight = Number(weightInput.value);
+    const height = Number(heightInput.value);
+
+    if (weight <= 0 || height <= 0) {
+      alert('Please enter valid weight and height');
+      return;
+    }
+
+    // 35 ml per kg hydration formula
+    waterGoal = Math.round(weight * 35);
+    currentWater = 0;
+
+    goalText.textContent = `Daily goal: ${waterGoal} ml`;
+    updateProgress();
+    startReminder();
+  }
+
+  function addWater(amount) {
+    if (waterGoal === 0) {
+      alert('Calculate your water goal first');
+      return;
+    }
+
+    currentWater += amount;
+    if (currentWater > waterGoal) currentWater = waterGoal;
+    updateProgress();
+  }
+
+  function updateProgress() {
+    progressText.textContent = `You drank: ${currentWater} / ${waterGoal} ml`;
+
+    if (currentWater >= waterGoal && waterGoal > 0) {
+      reminderText.textContent = '🎉 Goal reached! Great job!';
+      if (reminderInterval) clearInterval(reminderInterval);
+    }
+  }
+
+  function startReminder() {
+    if (reminderInterval) clearInterval(reminderInterval);
+
+    reminderInterval = setInterval(() => {
+      if (currentWater < waterGoal) {
+        reminderText.textContent = '⏰ Reminder: Drink some water!';
+
+        if (notificationsEnabled && 'Notification' in window) {
+          new Notification('WaterReminder 💧', {
+            body: 'Time to drink water! Stay hydrated 💦',
+          });
+        }
+      }
+    }, 30 * 60 * 1000); // 30 minutes
+  }
+
+  function requestNotificationPermission() {
+    if (!('Notification' in window)) {
+      alert('Notifications not supported on this browser');
+      return;
+    }
+
+    Notification.requestPermission().then(permission => {
+      if (permission === 'granted') {
+        notificationsEnabled = true;
+        alert('Notifications enabled 🔔');
+      } else {
+        alert('Notifications denied');
+      }
+    });
+  }
+</script>
+</body>
+</html>
